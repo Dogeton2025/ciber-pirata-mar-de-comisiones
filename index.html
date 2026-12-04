@@ -61,8 +61,9 @@
     border:1px solid rgba(255,215,0,.5); overflow:hidden; }
   #withdrawFill { height:100%; width:0%; background:linear-gradient(90deg,#ffaa00,#ffd700); }
   .mini-lbl { font-size:9px; letter-spacing:1px; color:#ffd700; font-weight:700; }
-  #muteBtn { background:transparent; border:1px solid rgba(0,243,255,.4); color:#cfefff;
+  #muteBtn, #musicBtn { background:transparent; border:1px solid rgba(0,243,255,.4); color:#cfefff;
     border-radius:10px; padding:7px 10px; font-size:15px; }
+  #musicVol { width:70px; accent-color:#00f3ff; }
   #rivalsBtn { background:transparent; border:1px solid rgba(255,215,0,.5); color:#ffd700;
     border-radius:10px; padding:7px 11px; font-size:14px; font-weight:800; }
   /* ---- Ocultar / mostrar toda la barra superior ---- */
@@ -247,6 +248,8 @@
     <button id="withdrawBtn" class="btn-cyan">RETIRAR</button>
     <button id="rivalsBtn" title="Barcos rivales">?</button>
     <button id="muteBtn" title="Sonido">🔊</button>
+    <button id="musicBtn" title="Música de fondo">🎵</button>
+    <input id="musicVol" type="range" min="0" max="100" value="35" title="Volumen de la música" />
     <button id="hideHudBtn" title="Ocultar toda la barra">✕ OCULTAR</button>
   </div>
 </div>
@@ -519,6 +522,15 @@ const SPRITE_IMGS = {};
     SPRITE_IMGS[key] = img;
   }
 })();
+/* ---- Baldosa de océano (fondo del mar, 512×512, repite sin costuras) ---- */
+const OCEAN_TILE = (typeof Image !== 'undefined') ? new Image() : null;
+if (OCEAN_TILE) OCEAN_TILE.src = 'assets/baldosa-oceano.png';
+let oceanPattern = null;
+function oceanTilePattern() {
+  if (oceanPattern || !OCEAN_TILE || !OCEAN_TILE.complete || !OCEAN_TILE.naturalWidth) return oceanPattern;
+  try { oceanPattern = ctx.createPattern(OCEAN_TILE, 'repeat'); } catch (e) { oceanPattern = null; }
+  return oceanPattern;
+}
 /* Fracción del PNG que ocupa cada variante de isla (medida en el alfa):
    el tamaño en el mundo es 2r / fill para que la roca calce con su radio. */
 const ISLA_FILL = { grande: 0.930, grietas: 0.970, mediana: 0.861, islote: 0.805 };
@@ -1731,6 +1743,70 @@ function drawBuoys() {
     }
   }
 }
+/* ---- Neón de costa: un halo que sigue el borde real del sprite de la isla
+   (con sus imperfecciones), del color principal de cada isla, con ondas que
+   se alejan de la orilla como el oleaje. (Portado del juego de prueba.) ---- */
+const neonCache = new Map();
+const NEON_S = 256, NEON_PAD = 44, NEON_P = NEON_S + NEON_PAD * 2;
+function dominantColor(img) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, 64, 64);
+  const d = g.getImageData(0, 0, 64, 64).data;
+  const bins = new Array(36).fill(0);
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3] / 255; if (a < 0.6) continue;
+    const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255;
+    const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); if (mx < 0.25) continue;
+    const sat = (mx - mn) / mx; if (sat < 0.25) continue;
+    let h; const dd = mx - mn;
+    if (mx === r) h = ((gg - b) / dd) % 6; else if (mx === gg) h = (b - r) / dd + 2; else h = (r - gg) / dd + 4;
+    h = (h * 60 + 360) % 360;
+    bins[Math.floor(h / 10) % 36] += sat * sat * mx;
+  }
+  let best = 0, bv = 0;
+  for (let i = 0; i < 36; i++) { const v = bins[i] + 0.5 * (bins[(i + 35) % 36] + bins[(i + 1) % 36]); if (v > bv) { bv = v; best = i; } }
+  const hue = bv > 0 ? best * 10 + 5 : 285;           // sin color vivo: violeta de la casa
+  return 'hsl(' + hue + ',100%,60%)';
+}
+function buildNeon(img) {
+  const color = dominantColor(img);
+  const base = document.createElement('canvas'); base.width = base.height = NEON_S;
+  base.getContext('2d').drawImage(img, 0, 0, NEON_S, NEON_S);
+  const sil = document.createElement('canvas'); sil.width = sil.height = NEON_S;
+  const sg = sil.getContext('2d'); sg.drawImage(base, 0, 0);
+  sg.globalCompositeOperation = 'source-in'; sg.fillStyle = color; sg.fillRect(0, 0, NEON_S, NEON_S);
+  const OFF = 3000;                                    // truco de sombra: se dibuja lejos y la sombra cae dentro
+  function layer(blur, passes) {
+    const c = document.createElement('canvas'); c.width = c.height = NEON_P;
+    const g = c.getContext('2d');
+    g.shadowColor = color; g.shadowBlur = blur; g.shadowOffsetX = OFF; g.shadowOffsetY = 0;
+    for (let i = 0; i < passes; i++) g.drawImage(sil, NEON_PAD - OFF, NEON_PAD);
+    g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0;
+    g.globalCompositeOperation = 'destination-out';  // el interior se quita: solo queda el halo exterior
+    g.drawImage(base, NEON_PAD, NEON_PAD);
+    return c;
+  }
+  return { tight: layer(7, 3), mid: layer(18, 3), wide: layer(36, 3) };
+}
+function drawIslandNeon(isl, img, size) {
+  let n = neonCache.get(img);
+  if (n === undefined) { try { n = buildNeon(img); } catch (e) { n = null; } neonCache.set(img, n); }
+  if (!n) return;
+  const vw = window.innerWidth, vh = window.innerHeight, cam = G.camera;
+  const m = size * 0.9;
+  if (isl.x < cam.x - m || isl.x > cam.x + vw + m || isl.y < cam.y - m || isl.y > cam.y + vh + m) return;
+  const t = G.time, ph = isl.x * 0.013 + isl.y * 0.007, k = size / NEON_S;
+  const put = (c, a, sc) => { const w = NEON_P * k * sc; ctx.globalAlpha = a; ctx.drawImage(c, isl.x - w / 2, isl.y - w / 2, w, w); };
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const lap = Math.sin(t * 1.7 + ph);
+  put(n.tight, 0.62 + 0.28 * lap, 1 + 0.010 * lap);                   // la orilla respira y cabecea
+  put(n.mid, 0.34 + 0.20 * Math.sin(t * 1.1 + ph + 1.3), 1 + 0.022 * Math.sin(t * 0.9 + ph));
+  for (let i = 0; i < 3; i++) {                                       // tres olas que salen de la costa y se desvanecen
+    const f = (t * 0.30 + ph / 6.283 + i / 3) % 1;
+    put(n.wide, Math.sin(Math.PI * f) * 0.55, 1 + 0.16 * f);
+  }
+  ctx.restore();
+}
 function drawWild() {
   for (const isl of WILD) {
     // Sprite de la variante de la isla, centrado en su posición y con el
@@ -1739,6 +1815,7 @@ function drawWild() {
     const img = SPRITE_IMGS[ISLA_SPRITE[isl.v] || 'islaMediana'];
     const size = isl.r * 2 / (ISLA_FILL[isl.v] || 0.86);
     if (img && img.complete && img.naturalWidth > 0) {
+      if (typeof drawIslandNeon === 'function') drawIslandNeon(isl, img, size);   // neón de costa que sigue el borde real
       ctx.drawImage(img, isl.x - size / 2, isl.y - size / 2, size, size);
     } else {
       // Reserva si el sprite aún no cargó: el viejo círculo oscuro
@@ -2108,6 +2185,13 @@ function render() {
   ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
   ctx.save();
   ctx.translate(-G.camera.x, -G.camera.y);
+  // Baldosa de océano: cubre el mar visible con la textura 512×512 (fija al mundo, repite sin costuras).
+  // Si aún no cargó, queda el degradado de fondo.
+  const oceanPat = oceanTilePattern();
+  if (oceanPat) {
+    ctx.fillStyle = oceanPat;
+    ctx.fillRect(G.camera.x - 512, G.camera.y - 512, vw + 1024, vh + 1024);
+  }
   // Manchas de luz neón (variación de color del agua)
   const glows = [[1200, 1600, '#b537f2'], [2800, 2900, '#00f3ff'], [2000, 700, '#37ff9d']];
   for (const gl of glows) {
@@ -2230,6 +2314,29 @@ el('muteBtn').addEventListener('click', () => {
   AudioSys.muted = !AudioSys.muted;
   el('muteBtn').textContent = AudioSys.muted ? '🔇' : '🔊';
 });
+/* ---- Música de fondo (audio/music.mp3; portada del juego de prueba) ---- */
+const music = new Audio('audio/music.mp3');
+music.loop = true; music.preload = 'auto';   // se descarga al cargar la página para que esté lista al ZARPAR
+music.addEventListener('ended', () => { music.currentTime = 0; music.play().catch(() => {}); });   // bucle de respaldo
+music.addEventListener('error', () => { if (typeof toast === 'function') toast('⚠ La música de fondo no pudo cargarse. Revisa tu conexión y recarga.'); });
+let musicOn = store.get('cp_music_on') !== '0';
+let musicVol = Math.min(1, Math.max(0, parseFloat(store.get('cp_music_vol') || '0.35') || 0));
+const musicVolEl = el('musicVol'), musicBtnEl = el('musicBtn');
+musicVolEl.value = Math.round(musicVol * 100);
+function paintMusic() { music.volume = musicVol; musicBtnEl.textContent = (musicOn && musicVol > 0) ? '🎵' : '🔇'; musicBtnEl.title = musicOn ? 'Apagar la música' : 'Encender la música'; }
+function playMusic() { if (musicOn && G.started) music.play().catch(() => { /* el reintento de abajo lo vuelve a intentar */ }); }
+setInterval(() => { if (musicOn && G.started && music.paused) playMusic(); }, 2000);   // reintenta cada 2 s si la música no arrancó (conexión lenta o bloqueo del navegador)
+paintMusic();
+musicBtnEl.addEventListener('click', () => {
+  musicOn = !musicOn; store.set('cp_music_on', musicOn ? '1' : '0'); paintMusic();
+  if (musicOn) { if (musicVol === 0) { musicVol = 0.35; musicVolEl.value = 35; paintMusic(); } playMusic(); } else music.pause();
+});
+musicVolEl.addEventListener('input', () => {
+  musicVol = musicVolEl.value / 100; store.set('cp_music_vol', String(musicVol)); paintMusic();
+  if (musicVol > 0 && musicOn && music.paused) playMusic();
+});
+el('playBtn').addEventListener('click', () => { playMusic(); });                  // el clic de ZARPAR es el gesto que permite el audio
+document.addEventListener('pointerdown', () => { if (musicOn && G.started && music.paused) playMusic(); }, { passive: true });
 /* Ocultar / mostrar TODA la barra: ✕ OCULTAR esconde #topStack entera
    y deja solo una pastillita ☰ VER BARRA arriba para traerla de vuelta. */
 el('hideHudBtn').addEventListener('click', (e) => { e.preventDefault(); document.body.classList.add('hud-hidden'); });
