@@ -151,6 +151,11 @@
   #minimap { position:fixed; right:12px; bottom:12px; z-index:15; border-radius:12px;
     border:1px solid rgba(0,243,255,.45); background:rgba(5,8,20,.8);
     box-shadow:0 0 16px rgba(0,243,255,.25); }
+  /* Leyenda del minimapa (solo escritorio; en móvil se oculta) */
+  #mapLegend { position:fixed; right:12px; bottom:188px; z-index:15; font:700 10px 'Rajdhani','Inter',sans-serif;
+    letter-spacing:.04em; color:rgba(180,220,255,.9); background:rgba(5,8,20,.7); border:1px solid rgba(0,243,255,.25);
+    border-radius:8px; padding:3px 8px; pointer-events:none; white-space:nowrap; }
+  @media (max-width:760px) { #mapLegend { display:none; } }
 
   /* ---- Controles táctiles ---- */
   #touchUI { display:none; }
@@ -312,6 +317,7 @@
 <!-- (Botón A TODA VELA eliminado 2026-12-04: sin impulso; Q quema una moneda para 1 s a 10 nudos.) -->
 
 <canvas id="minimap" width="170" height="170"></canvas>
+<div id="mapLegend">● Tú &nbsp;■ Cofre &nbsp;● Rival &nbsp;○ Puerto &nbsp;● Isla</div>
 
 <!-- Pantalla de inicio -->
 <div id="introOverlay">
@@ -1667,7 +1673,7 @@ function drawCurrents(vw, vh) {
       s.x = Math.random() * vw; s.y = Math.random() * vh; s.tr.length = 0;
     }
     s.tr.push({ x: s.x, y: s.y });
-    if (s.tr.length > 7) s.tr.shift();
+    if (s.tr.length > 12) s.tr.shift();
     for (let j = 1; j < s.tr.length; j++) {
       const a = j / s.tr.length;
       ctx.strokeStyle = 'rgba(' + s.col + ',' + (a * 0.5).toFixed(3) + ')';
@@ -1714,6 +1720,14 @@ function drawPorts() {
     ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.outerR + 4 + pulse * 6, gap + p.gapHalf + 0.08, gap - p.gapHalf - 0.08 + TAU); ctx.stroke();
     ctx.restore();
+  }
+}
+/* Etiquetas de los puertos: se dibujan DESPUÉS de las boyas (drawBuoys),
+   porque las boyas giran con la entrada y al pasar por arriba/abajo
+   tapaban el nombre y el texto "ZONA NEUTRAL" con su sprite. */
+function drawPortLabels() {
+  ctx.textAlign = 'center';
+  for (const p of PORTS) {
     // Nombre del puerto (no gira: el texto siempre se lee derecho)
     ctx.font = '800 14px "Segoe UI", system-ui, sans-serif';
     ctx.fillStyle = '#aef4ff';
@@ -1942,13 +1956,13 @@ function drawBolts() {
     const col = b.from === 'player' ? '#00f3ff' : '#ff2a6d';
     ctx.save();
     ctx.shadowBlur = 12; ctx.shadowColor = col;
-    ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(b.x - b.vx * 0.03, b.y - b.vy * 0.03);
+    ctx.moveTo(b.x - b.vx * 0.05, b.y - b.vy * 0.05);
     ctx.lineTo(b.x, b.y);
     ctx.stroke();
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(b.x, b.y, 2.5, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x, b.y, 3.5, 0, TAU); ctx.fill();
     ctx.restore();
   }
 }
@@ -2233,6 +2247,7 @@ function render() {
   }
   drawPorts();
   drawBuoys();
+  drawPortLabels();
   drawWild();
   drawFalling();
   drawChests();
@@ -2269,6 +2284,12 @@ function drawMinimap() {
     if (e.respawnT > 0) continue;
     mmCtx.fillStyle = e.kind === 'sim' ? (e.color || '#ff5ce1') : '#ff2a6d';
     mmCtx.beginPath(); mmCtx.arc(e.x * S, e.y * S, 3, 0, TAU); mmCtx.fill();
+  }
+  // Cofres sin abrir: cuadrados dorados (el jugador es el círculo dorado)
+  mmCtx.fillStyle = '#ffd700';
+  for (const c of G.chests) {
+    if (c.opened) continue;
+    mmCtx.fillRect(c.x * S - 2, c.y * S - 2, 4, 4);
   }
   // Marco de la vista actual
   mmCtx.strokeStyle = 'rgba(255,255,255,0.35)'; mmCtx.lineWidth = 1;
