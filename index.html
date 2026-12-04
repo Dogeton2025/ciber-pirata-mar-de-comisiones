@@ -20,7 +20,7 @@
      pantallas estrechas, crecía por debajo de él y el botón tapaba el
      texto de debajo. (2026-12-03: el botón VER MISIONES se quitó —
      las misiones viven en la página de Pirata Coin, no en el juego.) */
-  #topStack { position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:20;
+  #topStack { position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:35;
     display:flex; flex-direction:column; align-items:center; gap:8px;
     width:max-content; max-width:calc(100vw - 16px); pointer-events:none; }
   #topStack #hud, #topStack #dockBanner { pointer-events:auto; }
@@ -65,6 +65,19 @@
     border-radius:10px; padding:7px 10px; font-size:15px; }
   #rivalsBtn { background:transparent; border:1px solid rgba(255,215,0,.5); color:#ffd700;
     border-radius:10px; padding:7px 11px; font-size:14px; font-weight:800; }
+  /* ---- Ocultar / mostrar toda la barra superior ---- */
+  #hideHudBtn { background:rgba(255,42,109,.14); border:1px solid rgba(255,42,109,.55); color:#ff8fb8;
+    border-radius:10px; padding:7px 10px; font-size:11px; font-weight:800; letter-spacing:1px; white-space:nowrap; }
+  #showHudBtn { position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:36;
+    background:rgba(8,16,40,.85); border:1px solid rgba(0,243,255,.55); color:#aef4ff;
+    border-radius:999px; padding:6px 14px; font-size:11px; font-weight:800; letter-spacing:1px; }
+  body.hud-hidden #topStack { display:none; }
+  body.hud-hidden #showHudBtn { display:block !important; }
+  /* ---- Aviso del monstruo marino ---- */
+  #monsterWarn { position:fixed; left:50%; top:190px; transform:translateX(-50%); z-index:23; padding:10px 18px; border-radius:12px; text-align:center; max-width:90vw;
+    font-weight:700; font-size:15px; letter-spacing:.5px; color:#fff; background:rgba(60,6,40,.85); border:1px solid #ff3cac;
+    box-shadow:0 0 26px rgba(255,60,172,.7); pointer-events:none; }
+  #monsterWarn.grip { background:rgba(90,0,20,.92); border-color:#ff2a3c; box-shadow:0 0 40px rgba(255,42,60,.9); animation:parpadeo .5s infinite; }
 
   /* ---- Banner de atraque ----
      Solo muestra el texto del puerto (el botón VER MISIONES se quitó
@@ -129,6 +142,12 @@
   /* ---- Controles táctiles ---- */
   #touchUI { display:none; }
   body.touch #touchUI { display:block; }
+  /* Joystick flotante (móvil): la mitad izquierda de la pantalla es la
+     zona de control (#joyZone, transparente); en móvil NO se ve el
+     círculo ni la bolita del joystick viejo. */
+  #joyZone { display:none; position:fixed; left:0; top:0; bottom:0; width:50%; z-index:10; touch-action:none; }
+  body.touch #joyZone { display:block; }
+  body.touch #joystick { display:none; }
   #joystick { position:fixed; left:18px; bottom:20px; width:120px; height:120px; z-index:22;
     border-radius:50%; background:rgba(0,243,255,.08); border:2px solid rgba(0,243,255,.45); }
   #joyKnob { position:absolute; left:38px; top:38px; width:44px; height:44px; border-radius:50%;
@@ -142,12 +161,8 @@
   #chestBtn { right:108px; bottom:22px; background:radial-gradient(circle at 35% 30%, #c9f7ff, #00c8e0);
     border-color:#9ef2ff; box-shadow:0 0 18px rgba(0,243,255,.6); }
 
-  /* ---- Botón A TODA VELA (impulso) ---- */
-  #boostBtn { position:fixed; right:20px; bottom:196px; z-index:22; width:88px; height:88px; border-radius:50%;
-    font-weight:800; font-size:13px; letter-spacing:1px; line-height:1.25; color:#241500;
-    background:radial-gradient(circle at 35% 30%, #ffe27a, #ff9d00);
-    border:2px solid #ffe27a; box-shadow:0 0 20px rgba(255,180,0,.65); }
-  #boostBtn:active, #boostBtn.boosting { transform:scale(.93); box-shadow:0 0 28px rgba(255,215,0,.95); }
+  /* (Botón A TODA VELA eliminado 2026-12-04: sin impulso; la velocidad
+     máxima ahora depende del casco y quemar una moneda con Q da 1 s a 10 nudos.) */
 
   /* ---- Velocímetro en nudos (HUD) ---- */
   .speed-val { font-size:26px; color:#00f3ff; text-shadow:0 0 14px rgba(0,243,255,.9); }
@@ -194,16 +209,16 @@
     .val { font-size:16px; }
     #portStatus { font-size:11px; padding:5px 8px; }
     .hp-wrap { width:90px; }
-    #minimap { width:110px; height:110px; }
+    #minimap { width:64px; height:64px; left:12px; right:auto; bottom:132px; } /* pequeña, a la izquierda sobre el joystick */
     #introCard h1 { font-size:22px; }
     .speed-val { font-size:20px; }
     #speedSegs .seg { width:16px; }
-    #boostBtn { width:76px; height:76px; bottom:186px; font-size:11px; }
   }
 </style>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
+<div id="joyZone"></div> <!-- zona táctil del joystick flotante (móvil, mitad izquierda) -->
 
 <!-- ======== Columna superior (HUD + atraque + lluvia, en flujo) ======== -->
 <div id="topStack">
@@ -232,6 +247,7 @@
     <button id="withdrawBtn" class="btn-cyan">RETIRAR</button>
     <button id="rivalsBtn" title="Barcos rivales">?</button>
     <button id="muteBtn" title="Sonido">🔊</button>
+    <button id="hideHudBtn" title="Ocultar toda la barra">✕ OCULTAR</button>
   </div>
 </div>
 
@@ -242,6 +258,7 @@
 <!-- Banner de lluvia de dinero (en flujo, debajo del banner de atraque) -->
 <div id="rainBanner"><div class="rb-title">🪙 ¡ESTÁ LLOVIENDO DINERO!</div><div class="rb-sub">Los cofres están cayendo al mar — ¡ve a por ellos!</div></div>
 </div><!-- /#topStack -->
+<button id="showHudBtn" class="hidden" title="Mostrar la barra">☰ VER BARRA</button>
 
 <!-- (Panel de misiones eliminado 2026-12-03: las misiones viven en la
      página de Pirata Coin, no en el juego.) -->
@@ -267,6 +284,7 @@
 </div>
 
 <div id="toast"></div>
+<div id="monsterWarn" class="hidden"></div>
 
 <!-- Controles táctiles -->
 <div id="touchUI">
@@ -275,9 +293,7 @@
   <button id="chestBtn" class="touch-btn">🗝️<br>ABRIR</button>
 </div>
 
-<!-- Botón A TODA VELA: impulso (Shift en PC). Siempre visible: en móvil
-     es táctil y en PC se puede mantener pulsado con el ratón. -->
-<button id="boostBtn" title="Mantén pulsado para ir A TODA VELA (o Shift en PC)">⚡<br>A TODA<br>VELA</button>
+<!-- (Botón A TODA VELA eliminado 2026-12-04: sin impulso; Q quema una moneda para 1 s a 10 nudos.) -->
 
 <canvas id="minimap" width="170" height="170"></canvas>
 
@@ -288,9 +304,11 @@
     <h2>MAR DE COMISIONES</h2>
     <p>La interfaz lúdica de <b style="color:#ffd700">PIRATA COIN</b>: las misiones se completan en la página y su 5% cae al Fondo del Mar, que llueve en cofres por todo el mar. Busca cofres, combate barcos rivales y sobrevive 45 segundos con el botín caliente para atracar y cobrar.</p>
     <p class="keys">🖥️ PC: <b>WASD / Flechas</b> mover · <b>Espacio / Clic derecho</b> disparar · <b>E</b> abrir cofre<br>
-    📱 Móvil: joystick virtual + botones DISPARAR y ABRIR<br>
+    📱 Móvil: toca y arrastra en la mitad izquierda de la pantalla para dirigir el barco + botones DISPARAR y ABRIR<br>
     🪙 Cada 45 s cae una lluvia de dinero (demo) — ¡corre a por los cofres!<br>
-    ⚡ <b>Shift</b> o el botón <b>A TODA VELA</b>: impulso para llegar a 5 nudos.<br>
+    🔥 <b>Q</b>: quema una moneda de la bodega ($0.001) para escapar a 10 nudos durante 1 s — también te zafa del monstruo marino.<br>
+    🐙 Cuidado con el monstruo marino: si te atrapa, quema una moneda con <b>Q</b> antes de que te hunda (3 s).<br>
+    🗝️ Los cofres solo se abren con <b>E</b> o el botón <b>ABRIR</b>: pasar por encima ya no los abre solos.<br>
     🗝️ Un cofrecito parpadeante sobre un barco = lleva tesoro en la bodega.<br>
     ⚠️ Si tu botín está caliente (45 s) los puertos te rebotan. ¡Escóndete tras las islas!</p>
     <div id="nameRow">
@@ -351,7 +369,6 @@ const AI_MAX = 7;                        // máximo de rivales IA (escalan con l
 const CHEST_OPEN_RADIUS = 78;    // distancia para abrir un cofre con E / clic / botón táctil
 const PLAYER_RADIUS = 26;
 const CHEST_RADIUS = 20;         // radio visual del cofre flotante
-const CHEST_PICKUP_RADIUS = PLAYER_RADIUS + CHEST_RADIUS + 10; // 56: navegar por encima de un cofre lo recoge solo
 const SPAWN_SHIELD_SECONDS = 2;  // escudo de invulnerabilidad al reaparecer (anti-campeo)
 
 /* ---- Catálogo REAL de Pirata Coin (precios en micros: 1 micro = $0.000001) ---- */
@@ -649,14 +666,15 @@ function segmentBlocked(x1, y1, x2, y2) {
    (cuánto tarda en perderte al romper la línea de visión) propios.
    El jugador es el referente: velocidad máx. 250, daño 12, casco 100. */
 const PLAYER_MAX_SPEED = 250;
-/* ---- Velocímetro en nudos + impulso + cofrecito de botín (2026-12-03) ----
+/* ---- Velocímetro en nudos + cofrecito de botín (2026-12-03) ----
    1 nudo = 50 px/s, así que 5 nudos = PLAYER_MAX_SPEED (250 px/s).
-   A TODA VELA acelera mucho más rápido hacia el máximo, sin superarlo.
-   Girar fuerte sangra velocidad (el impulso se pierde en las curvas);
-   ir recto la conserva. */
+   La velocidad máxima depende del casco: a 100% de vida se llega a
+   5 nudos; dañado, el tope baja hasta 2,75 nudos (55%). Quemar una
+   moneda con Q da 1 s a 10 nudos (500 px/s). Girar fuerte sangra
+   velocidad (el impulso se pierde en las curvas); ir recto la conserva. */
 const PX_PER_KNOT = 50;          // px/s por nudo
-const MAX_KNOTS = 5;             // velocidad máxima en nudos
-const BOOST_ACCEL = 700;         // aceleración con A TODA VELA (px/s²), vs 320 normal
+const MAX_KNOTS = 5;             // velocidad máxima en nudos a casco completo
+const BURN_KNOTS = 10;           // nudos durante el impulso de quemar una moneda (Q)
 const TURN_BLEED_REF = 8;        // rad/s de giro que producen el sangrado máximo
 const TURN_BLEED_MAX = 0.55;     // factor de velocidad por segundo a giro máximo
 const LOOT_CHEST_SIZE = 28;      // tamaño del cofrecito parpadeante sobre los barcos
@@ -723,10 +741,54 @@ const AudioSys = {
   denied()  { this.tone(160, 0.18, 'square', 0.08, 110); },
 };
 
+/* ---- Sonidos WAV (archivos externos en audio/, con AudioSys de reserva) ----
+   Los WAV viven en audio/ junto al index publicado (NO incrustados en
+   base64). Si un archivo no carga o el navegador bloquea el audio, suena
+   el sintetizador de AudioSys. Con el sonido silenciado (botón 🔊/🔇) no suena nada. */
+function makeWav(src) { const a = new Audio(src); a.preload = 'auto'; a.volume = 0.8; return a; }
+const Snd = {
+  explosion1: makeWav('audio/explosion1.wav'), // explota el barco del usuario real
+  explosion2: makeWav('audio/explosion2.wav'), // explota un barco IA
+  cartera: makeWav('audio/cartera.wav'),       // atraque en puerto CON recompensa
+  disparo: makeWav('audio/disparo.wav'),       // dispara un barco IA
+  disparo2: makeWav('audio/disparo2.wav'),     // dispara el JUGADOR
+  campana: makeWav('audio/campana.wav'),       // campana de llegada a puerto
+};
+function playWav(a, fallback) {
+  if (AudioSys.muted) return;
+  if (!a || a.error) { if (fallback) fallback(); return; }
+  try {
+    a.currentTime = 0;
+    const pr = a.play();
+    if (pr && pr.catch) pr.catch(() => { if (fallback) fallback(); });
+  } catch (e) { if (fallback) fallback(); }
+}
+
+/* ---- Quemar moneda (Q): sacrificio para escapar ----
+   Cuesta 1 moneda de la bodega ($0.001 = 1000 micros). Da 1 s de impulso
+   a 10 nudos y zafa del monstruo marino si te tiene agarrado, CON el
+   tesoro intacto (solo se pierde la moneda quemada). Sin botón: solo Q. */
+let burnCool = 0;
+function burnCoin() {
+  const p = G.player;
+  if (!G.started || !p || p.respawnT > 0) return;
+  if ((p.holdMicros | 0) < 1000) { toast('No tienes monedas en la bodega para quemar.'); return; }
+  if (G.time < burnCool) return;
+  p.holdMicros -= 1000;
+  p.burnT = 1.0;
+  p.vx = Math.cos(p.angle) * PLAYER_MAX_SPEED * 2;
+  p.vy = Math.sin(p.angle) * PLAYER_MAX_SPEED * 2;
+  burnCool = G.time + 2;
+  burst(p.x, p.y, '#ff7a1a', 36, 260, 0.9); burst(p.x, p.y, '#ffd700', 18, 180, 0.7);
+  addFloatText(p.x, p.y - 30, '🔥 -$0.001', '#ffb347');
+  AudioSys.tone(260, 0.6, 'sawtooth', 0.12, 1100);
+  toast('🔥 Moneda quemada: ¡a 10 nudos durante 1 s!');
+}
+
 /* ---- Entidades ---- */
 function makePlayer() {
   return { kind: 'player', x: 805, y: 805, angle: -3 * Math.PI / 4, vx: 0, vy: 0,
-    hp: 100, maxHp: 100, dmg: 12, holdMicros: 0, hotLoot: 0, fireCd: 0, flash: 0,
+    hp: 100, maxHp: 100, dmg: 12, holdMicros: 0, hotLoot: 0, fireCd: 0, flash: 0, burnT: 0,
     hidden: false, respawnT: 0, lastHitT: -99, moveTarget: null,
     shieldT: 0, lastPortId: null };
 }
@@ -839,7 +901,7 @@ function spawnFallingGroup(x, y, realCount, decoysPerReal) {
     }
   }
 }
-function spawnCoin(x, y) { G.coins.push({ x: x + rand(-14, 14), y: y + rand(-14, 14), vx: rand(-40, 40), vy: rand(-40, 40), life: 60 }); }
+function spawnCoin(x, y, vx, vy) { G.coins.push({ x: x + rand(-14, 14), y: y + rand(-14, 14), vx: (vx === undefined ? rand(-40, 40) : vx), vy: (vy === undefined ? rand(-40, 40) : vy), life: 60 }); }
 function burst(x, y, color, n, speed, life) {
   for (let i = 0; i < n; i++) {
     const a = rand(0, TAU), s = rand(speed * 0.3, speed);
@@ -904,6 +966,7 @@ window.addEventListener('keydown', (e) => {
   keys[e.key.toLowerCase()] = true;
   AudioSys.init();
   if (e.key.toLowerCase() === 'e') tryOpenChest(G.player);
+  if (e.key.toLowerCase() === 'q' && !e.repeat) burnCoin();
 });
 window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 const canvas = document.getElementById('gameCanvas');
@@ -923,32 +986,38 @@ window.addEventListener('mouseup', (e) => {
   if (e.button === 0) { mouse.left = false; G.player.moveTarget = null; }
   if (e.button === 2) mouse.right = false;
 });
-/* Joystick virtual + botones táctiles */
-const joyEl = document.getElementById('joystick'), knobEl = document.getElementById('joyKnob');
-let joyId = null;
-function joyMove(t) {
-  const r = joyEl.getBoundingClientRect();
-  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  let dx = (t.clientX - cx) / (r.width / 2), dy = (t.clientY - cy) / (r.height / 2);
+/* Joystick flotante (móvil) + botones táctiles:
+   en móvil NO hay círculo ni bolita visibles: toda la MITAD IZQUIERDA
+   de la pantalla (#joyZone, transparente) es el control. El punto donde
+   cae el dedo es el origen; arrastrar desde ahí marca la dirección
+   (vector desde el origen, radio ~60 px); al soltar, el barco se para.
+   El HUD (z-index 35), los botones táctiles (22) y la intro (50) están
+   por encima de la zona, así que se pueden pulsar sin problema. En PC
+   la zona no existe y siguen WASD/flechas/clic. El camino de dirección
+   es el mismo objeto joy que usa updatePlayer. */
+const joyZoneEl = document.getElementById('joyZone');
+let joyId = null, joyOX = 0, joyOY = 0;
+function joyZoneMove(e) {
+  let dx = (e.clientX - joyOX) / 60, dy = (e.clientY - joyOY) / 60;
   const len = Math.sqrt(dx * dx + dy * dy);
   if (len > 1) { dx /= len; dy /= len; }
   joy.dx = dx; joy.dy = dy;
-  knobEl.style.left = (38 + dx * 34) + 'px'; knobEl.style.top = (38 + dy * 34) + 'px';
 }
-joyEl.addEventListener('pointerdown', (e) => { joyId = e.pointerId; joy.active = true; joyEl.setPointerCapture(e.pointerId); joyMove(e); AudioSys.init(); });
-joyEl.addEventListener('pointermove', (e) => { if (joy.active && e.pointerId === joyId) joyMove(e); });
-function joyEnd(e) { if (e.pointerId === joyId) { joy.active = false; joy.dx = 0; joy.dy = 0; knobEl.style.left = '38px'; knobEl.style.top = '38px'; } }
-joyEl.addEventListener('pointerup', joyEnd);
-joyEl.addEventListener('pointercancel', joyEnd);
+joyZoneEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  joyId = e.pointerId; joyOX = e.clientX; joyOY = e.clientY;
+  joy.active = true; joy.dx = 0; joy.dy = 0;
+  try { joyZoneEl.setPointerCapture(e.pointerId); } catch (err) { /* sin captura: sigue funcionando */ }
+  AudioSys.init();
+});
+joyZoneEl.addEventListener('pointermove', (e) => { if (joy.active && e.pointerId === joyId) joyZoneMove(e); });
+function joyZoneEnd(e) { if (e.pointerId === joyId) { joy.active = false; joy.dx = 0; joy.dy = 0; joyId = null; } }
+joyZoneEl.addEventListener('pointerup', joyZoneEnd);
+joyZoneEl.addEventListener('pointercancel', joyZoneEnd);
 document.getElementById('fireBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); AudioSys.init(); fireBolt(G.player, null, null); });
 document.getElementById('chestBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); tryOpenChest(G.player); });
-/* Botón A TODA VELA: mantener pulsado = impulso (lo mismo que Shift en PC) */
-const boostBtnEl = document.getElementById('boostBtn');
-boostBtnEl.addEventListener('pointerdown', (e) => { e.preventDefault(); AudioSys.init(); boostTouch = true; boostBtnEl.classList.add('boosting'); });
-function boostEnd() { boostTouch = false; boostBtnEl.classList.remove('boosting'); }
-boostBtnEl.addEventListener('pointerup', boostEnd);
-boostBtnEl.addEventListener('pointercancel', boostEnd);
-boostBtnEl.addEventListener('pointerleave', boostEnd);
+/* (Botón A TODA VELA eliminado 2026-12-04: sin impulso ni Shift;
+   la velocidad depende del casco y Q quema una moneda para 1 s a 10 nudos.) */
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 
 /* =====================================================================
@@ -1059,9 +1128,20 @@ const PlatformAPI = {
     burst(ship.x, ship.y, '#ff9d00', 40, 260, 1.0);
     burst(ship.x, ship.y, '#ff2a6d', 24, 200, 0.8);
     G.ripples.push({ x: ship.x, y: ship.y, r: 10, maxR: 130, life: 0.8 });
-    AudioSys.boom();
+    if (ship.kind === 'player') playWav(Snd.explosion1, () => AudioSys.boom());
+    else playWav(Snd.explosion2, () => AudioSys.boom());
     const dropped = ship.holdMicros | 0;
-    for (let i = 0; i < dropped / 1000; i++) spawnCoin(ship.x, ship.y);  // 1 moneda = $0.001 = 1000 micros
+    // Si lo hundió el Kraken, una corriente aleja las monedas del monstruo
+    // a la deriva: velocidad fuerte hacia fuera (~200-300 px/s) con caída
+    // lenta, para que se vean alejarse (ver _monsterKillPos en updateMonsters).
+    const mk = ship._monsterKillPos;
+    for (let i = 0; i < dropped / 1000; i++) {
+      if (mk) {
+        const a = Math.atan2(ship.y - mk.y, ship.x - mk.x) + rand(-0.5, 0.5);
+        const sp = rand(200, 300);
+        spawnCoin(ship.x, ship.y, Math.cos(a) * sp, Math.sin(a) * sp);
+      } else spawnCoin(ship.x, ship.y);  // 1 moneda = $0.001 = 1000 micros
+    }
     ship.holdMicros = 0; ship.hotLoot = 0; ship.hp = 0;
     ship.respawnT = 3;
     if (ship.kind === 'player') {
@@ -1084,7 +1164,7 @@ const PlatformAPI = {
     if (amount <= 0) return { ok: false, depositedMicros: 0 };
     G.walletMicros += amount;
     p.holdMicros = 0;
-    AudioSys.dock();
+    playWav(Snd.cartera, () => AudioSys.dock());
     return { ok: true, depositedMicros: amount, walletMicros: G.walletMicros };
   },
 
@@ -1114,7 +1194,8 @@ function fireBolt(ship, tx, ty) {
   const bx = ship.x + Math.cos(ang) * 34, by = ship.y + Math.sin(ang) * 34;
   G.bolts.push({ x: bx, y: by, vx: Math.cos(ang) * 540, vy: Math.sin(ang) * 540,
     life: 0.9, from: ship.kind, dmg: ship.dmg || 10 });
-  AudioSys.shoot();
+  if (ship.kind === 'player') playWav(Snd.disparo2, () => AudioSys.shoot());
+  else playWav(Snd.disparo, () => AudioSys.shoot());
 }
 /* Intentar abrir el cofre más cercano */
 function tryOpenChest(ship) {
@@ -1155,21 +1236,22 @@ function steerShip(ship, tx, ty, dt, maxSpeed, accel) {
   const sp = Math.sqrt(ship.vx * ship.vx + ship.vy * ship.vy);
   if (sp > maxSpeed) { ship.vx *= maxSpeed / sp; ship.vy *= maxSpeed / sp; }
 }
-/* ---- Impulso (A TODA VELA) + velocímetro en nudos ---- */
-let boostTouch = false; // el botón táctil "A TODA VELA" está pulsado
-function isBoosting() { return !!(keys['shift'] || boostTouch); } // Shift en PC o botón en pantalla
+/* ---- Velocidad según el casco (sin impulso) ----
+   El tope de velocidad se calcula en updatePlayer: a casco completo
+   5 nudos; dañado, baja hasta 2,75 nudos. Quemar una moneda (Q) da
+   1 s a 10 nudos. */
 /* Factor de velocidad que queda tras girar a turnRate rad/s durante dt:
    1 = sin sangrado (recto o giro suave), TURN_BLEED_MAX = sangrado máximo. */
 function turnBleedFactor(turnRate, dt) {
   const bleed = clamp(turnRate / TURN_BLEED_REF, 0, 1);
   return Math.pow(TURN_BLEED_MAX, bleed * dt);
 }
-/* Velocidad actual del jugador en nudos (0.0-5.0). */
+/* Velocidad actual del jugador en nudos (0.0-10.0: 10 solo con el impulso de quemar). */
 function playerKnots() {
   const p = G.player;
   if (!p) return 0;
   const sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
-  return clamp(sp / PX_PER_KNOT, 0, MAX_KNOTS);
+  return clamp(sp / PX_PER_KNOT, 0, BURN_KNOTS);
 }
 
 function updatePlayer(dt) {
@@ -1201,9 +1283,11 @@ function updatePlayer(dt) {
   if (ix || iy) p.moveTarget = null; // el teclado manda sobre el clic
   if (joy.active) { ix = joy.dx; iy = joy.dy; p.moveTarget = null; }
 
-  // Impulso: A TODA VELA (Shift o botón) acelera mucho más rápido hacia el
-  // máximo; la velocidad tope sigue siendo 5 nudos (250 px/s).
-  const boosting = isBoosting();
+  // Velocidad máxima según el casco: a 100% de vida, 5 nudos; dañado, el
+  // tope baja hasta 2,75 nudos (55%). Quemar una moneda (Q) da 1 s a
+  // 10 nudos (500 px/s) sin fricción, para que el impulso se mantenga.
+  p.burnT = Math.max(0, (p.burnT || 0) - dt);
+  const speedCap = p.burnT > 0 ? PLAYER_MAX_SPEED * 2 : PLAYER_MAX_SPEED * (0.55 + 0.45 * clamp(p.hp / p.maxHp, 0, 1));
   if (ix || iy) {
     const len = Math.sqrt(ix * ix + iy * iy) || 1;
     const desired = Math.atan2(iy / len, ix / len);
@@ -1215,33 +1299,38 @@ function updatePlayer(dt) {
     const turnRate = Math.abs(angDiff(prevAngle, p.angle)) / Math.max(dt, 1e-4);
     const bf = turnBleedFactor(turnRate, dt);
     if (bf < 1) { p.vx *= bf; p.vy *= bf; }
-    const accel = boosting ? BOOST_ACCEL : 320;
+    const accel = 320;
     p.vx += Math.cos(p.angle) * accel * dt;
     p.vy += Math.sin(p.angle) * accel * dt;
   } else if (p.moveTarget) {
     const d = dist(p.x, p.y, p.moveTarget.x, p.moveTarget.y);
     if (d > 24) {
       const prevAngle = p.angle;
-      steerShip(p, p.moveTarget.x, p.moveTarget.y, dt, boosting ? 250 : 240, boosting ? BOOST_ACCEL : 300);
+      steerShip(p, p.moveTarget.x, p.moveTarget.y, dt, speedCap, 300);
       const turnRate = Math.abs(angDiff(prevAngle, p.angle)) / Math.max(dt, 1e-4);
       const bf = turnBleedFactor(turnRate, dt);
       if (bf < 1) { p.vx *= bf; p.vy *= bf; }
     }
     else p.moveTarget = null;
   }
-  // Fricción del agua
-  p.vx *= Math.pow(0.35, dt); p.vy *= Math.pow(0.35, dt);
+  // Fricción del agua (sin fricción mientras dura el impulso de quemar)
+  if (p.burnT <= 0) { p.vx *= Math.pow(0.35, dt); p.vy *= Math.pow(0.35, dt); }
   const sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
-  if (sp > 250) { p.vx *= 250 / sp; p.vy *= 250 / sp; }
+  if (sp > speedCap) { p.vx *= speedCap / sp; p.vy *= speedCap / sp; }
   p.x += p.vx * dt; p.y += p.vy * dt;
+  // Llamarada de popa mientras dura el impulso de quemar una moneda
+  if (p.burnT > 0 && Math.random() < 0.9) {
+    G.particles.push({ x: p.x - Math.cos(p.angle) * 34 + rand(-5, 5), y: p.y - Math.sin(p.angle) * 34 + rand(-5, 5),
+      vx: -Math.cos(p.angle) * 120 + rand(-40, 40), vy: -Math.sin(p.angle) * 120 + rand(-40, 40), life: 0.5, maxLife: 0.5,
+      color: Math.random() < 0.5 ? '#ff7a1a' : '#ffd700', size: 4.5 });
+  }
   collideIslands(p);
   collidePorts(p); // la roca del puerto bloquea; por la entrada se pasa
 
-  // Recogida automática: navegar por encima de un cofre lo abre solo
-  // (Bro lo pidió: pasar por encima debe recoger el tesoro, sin pulsar E;
-  // E / clic / botón táctil siguen funcionando para abrirlo desde más lejos)
-  const nc = nearestChest(p.x, p.y);
-  if (nc.chest && nc.d < CHEST_PICKUP_RADIUS) PlatformAPI.openChest(nc.chest.id, p);
+  // Los cofres ya NO se abren solos al pasar por encima (2026-12-04):
+  // solo con E o el botón ABRIR. La IA sigue abriendo los suyos sola
+  // (ver updateEnemy). Las monedas de barcos destruidos sí se recogen
+  // navegando por encima (ver updateChestsCoins).
 
   // Disparo continuo con Espacio o clic derecho
   if (keys[' '] || mouse.right) fireBolt(p, mouse.right ? mouse.wx : null, mouse.right ? mouse.wy : null);
@@ -1281,6 +1370,7 @@ function updatePorts(dt) {
       // Atracado: reparar + depositar el botín en la Billetera Web
       if (G.dockedPort !== port) {
         G.dockedPort = port;
+        playWav(Snd.campana, () => AudioSys.dock()); // campana de llegada a puerto
         if (p.holdMicros > 0) {
           const res = PlatformAPI.depositLootToWallet();
           toast('⚓ Atracado en ' + port.name + ': ' + fmtMoney(res.depositedMicros) + ' depositado en tu Billetera Web. ¡Ya nadie puede robártelo!');
@@ -2052,6 +2142,7 @@ function render() {
   drawBolts();
   for (const e of G.enemies) drawShip(e);
   drawShip(G.player);
+  drawMonsters();
   drawParticles();
   drawStarfall();
   drawFloatTexts();
@@ -2122,7 +2213,6 @@ function updateHUD(dt) {
     seg.classList.toggle('max', on && i === 4);
   }
   el('speedGroup').classList.toggle('fast', knots >= 4);
-  el('boostBtn').classList.toggle('boosting', isBoosting());
 }
 
 /* ---- Retiro y botones del HUD ---- */
@@ -2140,6 +2230,10 @@ el('muteBtn').addEventListener('click', () => {
   AudioSys.muted = !AudioSys.muted;
   el('muteBtn').textContent = AudioSys.muted ? '🔇' : '🔊';
 });
+/* Ocultar / mostrar TODA la barra: ✕ OCULTAR esconde #topStack entera
+   y deja solo una pastillita ☰ VER BARRA arriba para traerla de vuelta. */
+el('hideHudBtn').addEventListener('click', (e) => { e.preventDefault(); document.body.classList.add('hud-hidden'); });
+el('showHudBtn').addEventListener('click', (e) => { e.preventDefault(); document.body.classList.remove('hud-hidden'); });
 el('testTab').addEventListener('click', () => el('testPanel').classList.toggle('hidden'));
 el('btnSimCommission').addEventListener('click', () => { PlatformAPI.simulatePlatformCommission(); });
 el('btnSummonEnemy').addEventListener('click', () => {
@@ -2204,6 +2298,149 @@ el('usernameInput').addEventListener('keydown', (e) => {
 el('rivalsBtn').addEventListener('click', () => el('rivalsPanel').classList.toggle('hidden'));
 el('closeRivals').addEventListener('click', () => el('rivalsPanel').classList.add('hidden'));
 
+
+/* =====================================================================
+   MONSTRUO MARINO (Kraken) — portado del juego de pruebas
+   4 monstruos merodean por el mar. Si un barco pasa por encima de
+   cualquier parte del Kraken, los tentáculos lo van agarrando: cuanto
+   más cerca y más despacio, más rápido lo agarra. Agarrado, tira del
+   barco hacia el centro y lo hunde a los ~3 s. Quemar una moneda con
+   Q (1 s a 10 nudos) zafa del agarre CON el tesoro intacto (solo se
+   pierde la moneda quemada). Solo ataca al barco del usuario real,
+   no a la IA ni a los simulados. Al hundir un barco, su tesoro cae en
+   monedas y una corriente las aleja del Kraken a la deriva
+   (ver destroyShip + _monsterKillPos).
+   ===================================================================== */
+const MON_R = 270, MON_GRIP = 3.0;
+let monsters = null;
+const monsterWarnEl = document.getElementById('monsterWarn');
+
+function initMonsters() {
+  monsters = [];
+  for (let tries = 0; tries < 400 && monsters.length < 4; tries++) {
+    const x = rand(380, WORLD - 380), y = rand(380, WORLD - 380);
+    if (inIsland(x, y, 200) || portBlocks(x, y, 480)) continue;
+    if (monsters.some((m) => dist(x, y, m.hx, m.hy) < 1000)) continue;
+    monsters.push({ hx: x, hy: y, x: x, y: y, ph: rand(0, TAU), grab: 0, state: 'lurk', gripT: 0, cool: 0, fed: 0, look: 0 });
+  }
+}
+function getMonsters() { return monsters; }
+
+function updateMonsters(dt) {
+  if (!monsters) initMonsters();
+  const p = G.player, t = G.time;
+  const safe = !p || p.respawnT > 0 || p.shieldT > 0 || inPort(p.x, p.y);
+  const sp = p ? Math.hypot(p.vx, p.vy) : 0;
+  const speedFrac = Math.min(1, sp / 250);
+  let maxGrab = 0, gripping = null;
+  for (const m of monsters) {
+    m.x = m.hx + Math.cos(t * 0.15 + m.ph) * 120; m.y = m.hy + Math.sin(t * 0.11 + m.ph) * 90;   // merodea en círculos lentos
+    m.cool = Math.max(0, m.cool - dt); m.fed = Math.max(0, m.fed - dt);
+    const d = p ? dist(p.x, p.y, m.x, m.y) : 1e9;
+    m.look = p ? Math.atan2(p.y - m.y, p.x - m.x) : 0;
+    if (m.state === 'lurk') {
+      if (!safe && m.cool <= 0 && d < MON_R) {
+        // Cuanto más cerca y más despacio pasa el barco, más rápido lo agarra.
+        const prox = Math.pow(1 - d / MON_R, 1.5);
+        m.grab += prox * (2.2 - 1.6 * speedFrac) * dt;
+      } else m.grab -= 0.6 * dt;
+      m.grab = clamp(m.grab, 0, 1.2);
+      if (m.grab >= 1) {
+        m.state = 'grip'; m.gripT = MON_GRIP;
+        AudioSys.tone(70, 0.9, 'sawtooth', 0.2, 40);
+        toast('🐙 ¡EL MONSTRUO MARINO TE ATRAPÓ! Quema una moneda (Q) para zafarte.');
+      }
+    } else {                                                   // 'grip'
+      if (safe) { m.state = 'lurk'; m.grab = 0; continue; }
+      if (p.burnT > 0) {                                        // el impulso lo suelta
+        m.state = 'lurk'; m.grab = 0; m.cool = 8;
+        toast('¡Te zafaste del monstruo! Huye antes de que vuelva a por ti.');
+        continue;
+      }
+      const pull = Math.min(1, 2.2 * dt);
+      p.x += (m.x - p.x) * pull * 0.6; p.y += (m.y - p.y) * pull * 0.6;
+      p.vx *= Math.pow(0.02, dt); p.vy *= Math.pow(0.02, dt);
+      m.gripT -= dt; gripping = m;
+      if (Math.random() < 0.5) G.particles.push({ x: p.x + rand(-14, 14), y: p.y + rand(-14, 14), vx: rand(-30, 30), vy: rand(-30, 30), life: 0.6, maxLife: 0.6, color: '#ff3cac', size: 3 });
+      if (m.gripT <= 0) {
+        m.state = 'lurk'; m.grab = 0; m.cool = 12; m.fed = 2.5;
+        p._monsterKill = true; p._monsterKillPos = { x: m.x, y: m.y };
+        PlatformAPI.destroyShip(p);
+        p._monsterKill = false; p._monsterKillPos = null;
+        toast('🐙 El monstruo marino hundió tu barco.');
+        continue;
+      }
+    }
+    maxGrab = Math.max(maxGrab, m.grab);
+  }
+  const w = monsterWarnEl;
+  if (gripping) {
+    const coin = (p.holdMicros | 0) >= 1000;
+    w.className = 'grip'; w.textContent = coin
+      ? '🐙 ¡ATRAPADO! Pulsa Q y quema una moneda · te hunde en ' + Math.max(0, gripping.gripT).toFixed(1) + ' s'
+      : '🐙 ¡ATRAPADO SIN MONEDAS! Te hunde en ' + Math.max(0, gripping.gripT).toFixed(1) + ' s';
+  } else if (maxGrab > 0.2 && !safe) {
+    w.className = ''; w.textContent = '⚠ MONSTRUO MARINO CERCA — ¡acelera y aléjate!';
+  } else w.className = 'hidden';
+}
+
+function tentacle(m, i, N, t, near) {
+  const base = i / N * TAU + t * 0.18 + m.ph;
+  const len = 108 + 20 * Math.sin(t * 1.4 + i * 1.7);
+  ctx.beginPath();
+  const pts = [];
+  for (let s = 0; s <= 14; s++) {
+    const u = s / 14;
+    let a = base + Math.sin(t * 2.1 + i * 1.3 + u * 5) * 0.38 * u;
+    if (near > 0) { const diff = angDiff(a, m.look); if (Math.abs(diff) < 1.7) a += diff * Math.min(1, near) * u * 0.55; }   // las más cercanas se estiran hacia el barco
+    const r = 24 + u * len;
+    pts.push([m.x + Math.cos(a) * r, m.y + Math.sin(a) * r, u]);
+  }
+  for (let s = 1; s < pts.length; s++) {
+    ctx.lineWidth = 17 * (1 - pts[s][2]) + 2.5;
+    ctx.strokeStyle = s % 2 ? '#6a28b8' : '#5a1fa3';
+    ctx.beginPath(); ctx.moveTo(pts[s - 1][0], pts[s - 1][1]); ctx.lineTo(pts[s][0], pts[s][1]); ctx.stroke();
+  }
+  ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,60,172,0.9)';          // filo neón de la ventosa
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let s = 1; s < pts.length; s++) ctx.lineTo(pts[s][0], pts[s][1]);
+  ctx.stroke();
+}
+
+function drawMonsters() {
+  if (!monsters || !G.started) return;
+  const t = G.time, vw = window.innerWidth, vh = window.innerHeight, cam = G.camera;
+  for (const m of monsters) {
+    if (m.x < cam.x - 300 || m.x > cam.x + vw + 300 || m.y < cam.y - 300 || m.y > cam.y + vh + 300) continue;
+    const near = m.state === 'grip' ? 1.5 : m.grab;
+    ctx.save();
+    const sh = ctx.createRadialGradient(m.x, m.y, 10, m.x, m.y, 170);        // sombra oscura bajo el agua
+    sh.addColorStop(0, 'rgba(20,0,40,0.55)'); sh.addColorStop(1, 'rgba(20,0,40,0)');
+    ctx.fillStyle = sh; ctx.fillRect(m.x - 170, m.y - 170, 340, 340);
+    ctx.strokeStyle = 'rgba(255,60,172,' + (0.25 + 0.15 * Math.sin(t * 2 + m.ph)) + ')'; ctx.lineWidth = 2;
+    for (let k = 0; k < 2; k++) { const f = (t * 0.5 + k * 0.5 + m.ph) % 1; ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.arc(m.x, m.y, 50 + f * 90, 0, TAU); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.lineCap = 'round';
+    for (let i = 0; i < 8; i++) tentacle(m, i, 8, t, near);
+    ctx.shadowColor = '#ff3cac'; ctx.shadowBlur = 22;                        // cabeza
+    const hg = ctx.createRadialGradient(m.x - 10, m.y - 12, 6, m.x, m.y, 50);
+    hg.addColorStop(0, '#5a1a9a'); hg.addColorStop(1, '#14052e');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(m.x, m.y, 48 + (m.fed > 0 ? 6 : 0), 44, m.look * 0.2, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0; ctx.lineWidth = 2.5; ctx.strokeStyle = '#ff3cac'; ctx.stroke();
+    const eyeCol = near > 0.5 ? '#ff2a3c' : '#b7ff3c';                        // ojos: verdes, rojos si va a atrapar
+    const blink = (Math.sin(t * 0.9 + m.ph * 3) > 0.96) ? 0.15 : 1;
+    for (const sx of [-1, 1]) {
+      const ex = m.x + Math.cos(m.look) * 6 + sx * 17 * Math.cos(m.look + 1.57) * 0 + sx * 16, ey = m.y - 8 + Math.sin(m.look) * 5;
+      ctx.globalCompositeOperation = 'lighter';
+      const eg = ctx.createRadialGradient(ex, ey, 0, ex, ey, 30); eg.addColorStop(0, eyeCol); eg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.55; ctx.fillStyle = eg; ctx.fillRect(ex - 30, ey - 30, 60, 60);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      ctx.fillStyle = eyeCol; ctx.beginPath(); ctx.ellipse(ex, ey, 8, 8 * blink, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#0a0014'; ctx.beginPath(); ctx.ellipse(ex + Math.cos(m.look) * 2.5, ey + Math.sin(m.look) * 2.5, 3, 5 * blink, 0, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 /* ---- Bucle principal (60 FPS, delta time) ---- */
 let lastT = 0;
 function loop(t) {
@@ -2213,6 +2450,7 @@ function loop(t) {
   if (G.started) {
     G.time += dt;
     updatePlayer(dt);
+    updateMonsters(dt);
     for (const e of G.enemies) updateEnemy(e, dt);
     updateBolts(dt);
     updateChestsCoins(dt);
@@ -2281,7 +2519,7 @@ function init() {
 init();
 
 /* Para pruebas y para la futura integración: acceso al estado y a la API */
-window.CIBER_PIRATA = { G: G, api: PlatformAPI, fmtMoney: fmtMoney, fmtMoneyFine: fmtMoneyFine, segmentBlocked: segmentBlocked, CATALOG: CATALOG, PORTS: PORTS, WILD: WILD, triggerRain: triggerRain, checkSeaFund: checkSeaFund, triggerSeaFundRain: triggerSeaFundRain, spawnSimPlayer: spawnSimPlayer, simCount: simCount, aiCount: aiCount, targetAI: targetAI, ensureAIScaling: ensureAIScaling, playersInSea: playersInSea, AI_TYPES: AI_TYPES, rivalsLegendHTML: rivalsLegendHTML, tryStartGame: tryStartGame, tryOpenChest: tryOpenChest, pickRespawnPort: pickRespawnPort, CHEST_PICKUP_RADIUS: CHEST_PICKUP_RADIUS, PLAYER_RADIUS: PLAYER_RADIUS, SPAWN_SHIELD_SECONDS: SPAWN_SHIELD_SECONDS, PLAYER_MAX_SPEED: PLAYER_MAX_SPEED, WORLD: WORLD, portGapAngle: portGapAngle, PORT_ROT_SPEED: PORT_ROT_SPEED, collidePorts: collidePorts, inPortBay: inPort, portBlocks: portBlocks, ejectThroughGap: ejectThroughGap, buoyPos: buoyPos, shipSpriteKey: shipSpriteKey, spawnChest: spawnChest, spawnCoin: spawnCoin, keys: keys, playerKnots: playerKnots, isBoosting: isBoosting, lootChestVisible: lootChestVisible, lootChestAlpha: lootChestAlpha, turnBleedFactor: turnBleedFactor, PX_PER_KNOT: PX_PER_KNOT, MAX_KNOTS: MAX_KNOTS, BOOST_ACCEL: BOOST_ACCEL, TURN_BLEED_MAX: TURN_BLEED_MAX };
+window.CIBER_PIRATA = { G: G, api: PlatformAPI, fmtMoney: fmtMoney, fmtMoneyFine: fmtMoneyFine, segmentBlocked: segmentBlocked, CATALOG: CATALOG, PORTS: PORTS, WILD: WILD, triggerRain: triggerRain, checkSeaFund: checkSeaFund, triggerSeaFundRain: triggerSeaFundRain, spawnSimPlayer: spawnSimPlayer, simCount: simCount, aiCount: aiCount, targetAI: targetAI, ensureAIScaling: ensureAIScaling, playersInSea: playersInSea, AI_TYPES: AI_TYPES, rivalsLegendHTML: rivalsLegendHTML, tryStartGame: tryStartGame, tryOpenChest: tryOpenChest, pickRespawnPort: pickRespawnPort, PLAYER_RADIUS: PLAYER_RADIUS, SPAWN_SHIELD_SECONDS: SPAWN_SHIELD_SECONDS, PLAYER_MAX_SPEED: PLAYER_MAX_SPEED, WORLD: WORLD, portGapAngle: portGapAngle, PORT_ROT_SPEED: PORT_ROT_SPEED, collidePorts: collidePorts, inPortBay: inPort, portBlocks: portBlocks, ejectThroughGap: ejectThroughGap, buoyPos: buoyPos, shipSpriteKey: shipSpriteKey, spawnChest: spawnChest, spawnCoin: spawnCoin, keys: keys, playerKnots: playerKnots, getMonsters: getMonsters, burnCoin: burnCoin, BURN_KNOTS: BURN_KNOTS, lootChestVisible: lootChestVisible, lootChestAlpha: lootChestAlpha, turnBleedFactor: turnBleedFactor, PX_PER_KNOT: PX_PER_KNOT, MAX_KNOTS: MAX_KNOTS, TURN_BLEED_MAX: TURN_BLEED_MAX };
 </script>
 </body>
 </html>
