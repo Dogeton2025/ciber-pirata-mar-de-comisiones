@@ -178,6 +178,15 @@
   #fireBtn { right:20px; bottom:96px; }
   #chestBtn { right:108px; bottom:22px; background:radial-gradient(circle at 35% 30%, #c9f7ff, #00c8e0);
     border-color:#9ef2ff; box-shadow:0 0 18px rgba(0,243,255,.6); }
+  /* ---- Botón QUEMAR MONEDA (visible en PC y móvil): quema 1 moneda de la
+     bodega para 1 s a 10 nudos y escapar con el botín (igual que la tecla Q).
+     Sin moneda en la bodega se ve tenue y gris; con moneda, brilla y late. */
+  #burnBtn { position:fixed; right:20px; bottom:292px; z-index:22; width:74px; height:74px; border-radius:50%; border:2px solid #ff7a1a;
+    background:radial-gradient(circle at 35% 30%, #ffb347, #c4410a 70%); color:#fff; font:700 10px/1.15 'Rajdhani','Inter',sans-serif; letter-spacing:.04em;
+    cursor:pointer; opacity:.55; filter:grayscale(.6); transition:opacity .2s, filter .2s, transform .1s; box-shadow:0 0 10px rgba(255,122,26,.3); touch-action:none; }
+  #burnBtn.ready { opacity:1; filter:none; box-shadow:0 0 22px rgba(255,122,26,.85); animation:fxBtn 1.6s ease-in-out infinite; }
+  #burnBtn:active { transform:scale(.93); }
+  @keyframes fxBtn { 0%,100% { box-shadow:0 0 14px rgba(255,122,26,.55); } 50% { box-shadow:0 0 26px rgba(255,122,26,.95); } }
 
   /* (Botón A TODA VELA eliminado 2026-12-04: sin impulso; la velocidad
      máxima ahora depende del casco y quemar una moneda con Q da 1 s a 10 nudos.) */
@@ -228,6 +237,7 @@
     #portStatus { font-size:11px; padding:5px 8px; }
     .hp-wrap { width:90px; }
     #minimap { width:64px; height:64px; left:12px; right:auto; bottom:132px; } /* pequeña, a la izquierda sobre el joystick */
+    #burnBtn { right:12px; bottom:200px; width:52px; height:52px; font-size:8px; }
     #introCard h1 { font-size:22px; }
     .speed-val { font-size:20px; }
     #speedSegs .seg { width:16px; }
@@ -314,7 +324,10 @@
   <button id="chestBtn" class="touch-btn">🗝️<br>ABRIR</button>
 </div>
 
-<!-- (Botón A TODA VELA eliminado 2026-12-04: sin impulso; Q quema una moneda para 1 s a 10 nudos.) -->
+<!-- Botón QUEMAR MONEDA (visible en PC y móvil): quema 1 moneda de la bodega
+     para 1 s a 10 nudos y escapar con el botín. El botón A TODA VELA se eliminó
+     2026-12-04: ya no hay impulso; la velocidad máxima depende del casco. -->
+<button id="burnBtn" title="Quema una moneda de la bodega: 1 s a 10 nudos para escapar con el botín (tecla Q)">🔥<br>QUEMAR<br>MONEDA</button>
 
 <canvas id="minimap" width="170" height="170"></canvas>
 <div id="mapLegend">● Tú &nbsp;■ Cofre &nbsp;● Rival &nbsp;○ Puerto &nbsp;● Isla</div>
@@ -326,10 +339,10 @@
     <h2>MAR DE COMISIONES</h2>
     <p>La interfaz lúdica de <b style="color:#ffd700">PIRATA COIN</b>: las misiones se completan en la página y su 5% cae al Fondo del Mar, que llueve en cofres por todo el mar. Busca cofres, combate barcos rivales y sobrevive 45 segundos con el botín caliente para atracar y cobrar.</p>
     <p class="keys">🖥️ PC: <b>WASD / Flechas</b> mover · <b>Espacio / Clic derecho</b> disparar · <b>E</b> abrir cofre<br>
-    📱 Móvil: toca y arrastra en la mitad izquierda de la pantalla para dirigir el barco + botones DISPARAR y ABRIR<br>
+    📱 Móvil: toca y arrastra en la mitad izquierda de la pantalla para dirigir el barco + botones DISPARAR, ABRIR y 🔥 QUEMAR MONEDA<br>
     🪙 Cada 45 s cae una lluvia de dinero (demo) — ¡corre a por los cofres!<br>
-    🔥 <b>Q</b>: quema una moneda de la bodega ($0.001) para escapar a 10 nudos durante 1 s — también te zafa del monstruo marino.<br>
-    🐙 Cuidado con el monstruo marino: si te atrapa, quema una moneda con <b>Q</b> antes de que te hunda (3 s).<br>
+    🔥 <b>Q o botón QUEMAR MONEDA</b>: quema una moneda de la bodega ($0.001) para escapar a 10 nudos durante 1 s — también te zafa del monstruo marino.<br>
+    🐙 Cuidado con el monstruo marino: si te atrapa, quema una moneda con <b>Q o el botón QUEMAR</b> antes de que te hunda (3 s).<br>
     🗝️ Los cofres solo se abren con <b>E</b> o el botón <b>ABRIR</b>: pasar por encima ya no los abre solos.<br>
     🗝️ Un cofrecito parpadeante sobre un barco = lleva tesoro en la bodega.<br>
     ⚠️ Si tu botín está caliente (45 s) los puertos te rebotan. ¡Escóndete tras las islas!</p>
@@ -789,7 +802,7 @@ function playWav(a, fallback) {
 /* ---- Quemar moneda (Q): sacrificio para escapar ----
    Cuesta 1 moneda de la bodega ($0.001 = 1000 micros). Da 1 s de impulso
    a 10 nudos y zafa del monstruo marino si te tiene agarrado, CON el
-   tesoro intacto (solo se pierde la moneda quemada). Sin botón: solo Q. */
+   tesoro intacto (solo se pierde la moneda quemada). Botón 🔥 QUEMAR MONEDA + tecla Q. */
 let burnCool = 0;
 function burnCoin() {
   const p = G.player;
@@ -1038,6 +1051,7 @@ joyZoneEl.addEventListener('pointerup', joyZoneEnd);
 joyZoneEl.addEventListener('pointercancel', joyZoneEnd);
 document.getElementById('fireBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); AudioSys.init(); fireBolt(G.player, null, null); });
 document.getElementById('chestBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); tryOpenChest(G.player); });
+document.getElementById('burnBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); AudioSys.init(); burnCoin(); });
 /* (Botón A TODA VELA eliminado 2026-12-04: sin impulso ni Shift;
    la velocidad depende del casco y Q quema una moneda para 1 s a 10 nudos.) */
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
@@ -2350,6 +2364,9 @@ function updateHUD(dt) {
     seg.classList.toggle('max', on && i === 4);
   }
   el('speedGroup').classList.toggle('fast', knots >= 4);
+  // Botón QUEMAR: brilla y late cuando hay moneda en la bodega para quemar
+  const bb = el('burnBtn');
+  if (bb) bb.classList.toggle('ready', (p.holdMicros | 0) >= 1000 && p.respawnT <= 0 && G.time >= burnCool);
 }
 
 /* ---- Retiro y botones del HUD ---- */
