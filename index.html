@@ -1699,6 +1699,49 @@ function drawCurrents(vw, vh) {
     }
   }
 }
+/* Nubes densas (Bro, 2026-12-05): manchas espesas que cruzan el mapa en
+   zonas aleatorias y TAPAN lo que hay debajo (barcos, cofres, combates):
+   en el centro casi no se ve nada (alfa ~0.9), solo se ven los bordes
+   suaves. No cubren todo el mapa: son 5 manchas de 320-520 px en un mapa
+   de 4000x4000, así que siempre hay zonas despejadas donde los cofres
+   se ven bien. Van ancladas al MUNDO (no a la cámara): cada nube está
+   sobre una zona del mapa y se mueve despacio de un lado a otro; al
+   salir del mapa reaparece en otra zona aleatoria. Se dibujan después
+   de barcos/cofres/Kraken y antes de las etiquetas de los puertos, que
+   siempre quedan legibles. */
+const NUBES = [];
+let _nubeT = 0;
+function spawnNube(c) {
+  c.x = Math.random() * WORLD;
+  c.y = Math.random() * WORLD;
+  c.r = 320 + Math.random() * 200;
+  const a = Math.random() * Math.PI * 2;
+  const sp = 15 + Math.random() * 15;
+  c.vx = Math.cos(a) * sp; c.vy = Math.sin(a) * sp * 0.6;
+  c.a = 0.88 + Math.random() * 0.07;   // centro casi opaco: el barco no se ve, o apenas
+  c.seed = Math.random() * 100;
+}
+function drawClouds() {
+  const t = G.time;
+  const dt = Math.min(0.05, Math.max(0, t - _nubeT)); _nubeT = t;
+  while (NUBES.length < 5) { const c = {}; spawnNube(c); NUBES.push(c); }
+  for (const c of NUBES) {
+    c.x += c.vx * dt; c.y += c.vy * dt;
+    if (c.x < -c.r || c.x > WORLD + c.r || c.y < -c.r || c.y > WORLD + c.r) spawnNube(c);
+    // Mancha densa: 5 círculos superpuestos, centro casi opaco.
+    for (let i = 0; i < 5; i++) {
+      const ox = (i - 2) * c.r * 0.42 + Math.sin(c.seed + i * 2.3) * c.r * 0.15;
+      const oy = Math.cos(c.seed + i * 1.7) * c.r * 0.22;
+      const rr = c.r * (0.55 + (i % 2) * 0.18);
+      const g = ctx.createRadialGradient(c.x + ox, c.y + oy, 0, c.x + ox, c.y + oy, rr);
+      g.addColorStop(0, 'rgba(215,228,255,' + c.a.toFixed(2) + ')');
+      g.addColorStop(0.7, 'rgba(215,228,255,' + (c.a * 0.55).toFixed(2) + ')');
+      g.addColorStop(1, 'rgba(215,228,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(c.x + ox, c.y + oy, rr, 0, TAU); ctx.fill();
+    }
+  }
+}
 function drawPorts() {
   ctx.textAlign = 'center';
   for (const p of PORTS) {
@@ -2290,6 +2333,7 @@ function render() {
   drawParticles();
   drawStarfall();
   drawFloatTexts();
+  drawClouds(); // Nubes densas: tapan barcos/cofres/combates, nunca las etiquetas
   drawPortLabels(); // ÚLTIMO: nada del mundo (anillos del Kraken, neón de islas, barcos) tapa las etiquetas
   ctx.restore();
   drawMinimap();
